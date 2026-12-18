@@ -1,6 +1,6 @@
 ---
 name: ncrush
-version: "1.1.0"
+version: "1.2.0"
 description: >-
   Terminal UI/UX design system and implementation guide for building sleek,
   zero-dependency interactive TUI/CLI applications (styled after dockver,
@@ -8,11 +8,12 @@ description: >-
   dashboard, inspector, or interactive CLI that needs rounded box-drawing
   grids, progressive L0->L1->L2 drill-down, safe action checkpoints,
   live Braille spinners with percentage and phase progress, automatic
-  light/dark terminal adaptation, dual TTY/static output, and the signature
-  bottom-right border-toned breathing ⬡/⬢ marker.
+  light/dark terminal adaptation (tmux/screen & Terminal.app safe), dual
+  TTY/static output, and the signature bottom-right border-toned breathing
+  ⬡/⬢ marker.
 ---
 
-# ncrush — Portable Terminal UI/UX Skill (`v1.1.0`)
+# ncrush — Portable Terminal UI/UX Skill (`v1.2.0`)
 
 **ncrush** is a transferable, zero-dependency terminal UI/UX standard for purpose-built CLI/TUI utilities (used by [`mdamn`](https://github.com/hu5h55/mdamn), [`dockver`](https://github.com/hu5h55/dockver), and [`nbom`](https://github.com/hu5h55/nbom)). Drop this single Markdown file into any AI assistant, prompt, or `skills/ncrush/SKILL.md` folder to reproduce the exact look, interaction model, automatic light/dark adaptation, and subtle border-matched breathing `⬡` watermark across new tools.
 
@@ -23,7 +24,8 @@ description: >-
 1. **Zero-Dependency Stdlib First**: Use raw ANSI escape codes and standard library primitives (`termios`, `tty`, `select`, `shutil`, `signal`, `threading`, `unicodedata`, `math`) — no `curses`, `rich`, `textual`, or `blessed` bloat. Runs reliably over SSH, containers, minimal Linux, and macOS.
 2. **Automatic Light & Dark Terminal Adaptation (No Theme Selector)**:
    - Never hardcode bright-white (`255`) for primary text — always use `\033[39m` (the terminal's native default foreground) so primary text is legible on **both** light and dark terminals even when piped.
-   - Auto-detect the live terminal background at startup via a fast non-blocking **OSC 11** query (`\033]11;?\007`, ~2ms locally, 120ms max timeout on `/dev/tty` or `stderr` so `stdout` is never polluted) with `COLORFGBG` fallback, automatically selecting the matched dark or light 256-color semantic palette.
+   - Auto-detect the live terminal background at startup via a 3-layer probe: (1) instant `NCRUSH_THEME=light|dark` env override (0ms, zero UI clutter — ideal for `tmux`/`screen` light terminals), (2) fast non-blocking **OSC 11** query (`\033]11;?\007`, ~2ms locally, 120ms max on direct TTYs, **40ms cap in `tmux`**, skipped under GNU `screen` where bare OSC 11 is never answered), and (3) `COLORFGBG` fallback.
+   - Note for `tmux`: modern `tmux` ≥ 3.2 answers OSC 11 directly; older or locked-down `tmux` sessions swallow it (enable `set -g allow-passthrough on` or export `NCRUSH_THEME=light` / `COLORFGBG`).
 3. **Dual-Mode by Default**:
    - **Interactive TTY** (default when `stdout.isatty()`): alternate screen (`\033[?1049h\033[?25l`), keyboard navigation, collapsible groups, live preview strip, subtle breathing `⬡`/`⬢` signature.
    - **Static / Pipe Mode** (`-s` / `--static`, or non-TTY stdout): prints the same clean rounded-box report once to stdout with a dim static `⬡` signature and exits `0`.
@@ -32,10 +34,13 @@ description: >-
    - **L0 Overview**: Adaptive rounded grid card with collapsible group folders (`▸`/`▾`) + tree connectors (`├─`/`└─`), anchored action bars at the bottom (e.g. `[a] All`, `[e] Export`), and a **2-row context preview strip** for the highlighted row.
    - **L1 Focus View**: Pressing `Enter` on an item/folder **reduces away siblings** and focuses solely on that target. Folder views always include a selectable **`..` (Back to Overview)** row at the very top (`index 0`).
    - **L2 Checkpoint / Deep-Dive**: Pressing `Enter` on an action reduces away the L1 menu and renders a focused confirmation/configuration card with horizontal buttons (e.g. `[ Yes ]  [ No ]  [ Info / Scope ]`).
-5. **Pixel-Perfect Box Geometry**: Every horizontal rule, junction (`╭ ╮ ╰ ╯ ├ ┤ ┬ ┴ ┼`), full-span row, and grid row MUST share the exact same outer width on every terminal size. Derive everything from `compute_layout(term_cols)` and East-Asian-aware `vis_len()`.
-6. **The Signature Border-Matched `⬡` Marker**: Every primary/bottom-most box carries a subtle `⬡` embedded in its bottom-right border (`╰─────────⬡─╯`, placed at `chars[-2]`).
+5. **Pixel-Perfect Box Geometry & East Asian Width Hygiene**:
+   - Every horizontal rule, junction (`╭ ╮ ╰ ╯ ├ ┤ ┬ ┴ ┼`), full-span row, and grid row MUST share the exact same outer width on every terminal size. Derive everything from `compute_layout(term_cols)` and East-Asian-aware `vis_len()`.
+   - **CJK Ambiguous-Width Note**: `⬡`, `⬢`, `❯`, `▸`, `▾`, `░`, and Braille `⠋..⠏` are Unicode `eaw=N` (strictly 1 cell everywhere). Box borders (`╭─│├┤┬┴┼`), `■`, `●`, `○`, `·`, and `█` are `eaw=A` (Ambiguous). In CJK terminals configured to render ambiguous-width characters as 2 cells (e.g. iTerm2 *"Treat ambiguous-width characters as double width"* or PuTTY CJK), set `NCRUSH_WIDE_AMBIGUOUS=1` (or pass `--wide-ambiguous` calling `set_wide_ambiguous(True)`) — this makes `char_width` count `'A'` as 2 cells in content and auto-switches `'A'`-width box chrome (`╭─│█·`) to strictly 1-cell ASCII (`+-|#.`) while keeping `⬡`/`⬢`, `❯`, and Braille spinners intact.
+6. **The Signature Border-Matched `⬡` Marker (24-bit + 256-Color Safe)**: Every primary/bottom-most box carries a subtle `⬡` embedded in its bottom-right border (`╰─────────⬡─╯`, placed at `chars[-2]`).
    - **Static mode**: `DARK_GRAY` `⬡` blended stealthily into the border.
    - **Interactive mode**: breathes subtly **at border-line brightness** (never glaring white!) using the `nhex.c` sigmoid pulse (`⬡` ↔ `⬢`, dark: `rgb 28..78` matching `#444` border; light: `rgb 232..168` matching `#bcbcbc` border) via a surgical 1-cell ANSI jump (`\033[row;colH`) at ~16 fps with zero flicker and zero threads.
+   - **macOS `Terminal.app` & 256-Color Fallback**: Automatically checks `supports_truecolor()` (`False` on `Apple_Terminal` / non-truecolor TTYs) and falls back from `38;2;v;v;v` to the 256-color grayscale cube (`38;5;234..239` dark = exact `rgb 28..78`; `38;5;254..248` light = `rgb 228..168`) so the marker never breaks or turns invisible on 256-color-only terminals.
 7. **Live Braille Progress Spinners (Never Static "Loading...")**: Any blocking scan, network query, audit, refresh, or live execution task MUST animate with the 10-frame Braille spinner (`⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏`, strictly 1 terminal cell wide) paired with a live **percentage bar + active phase/target label** (e.g. `⠋ Scanning host inventory  ██████░░░░  62%  · apt, docker`), never an old-school ASCII rotating bar (`|/-\`), a frozen static banner, or a bare timer without context. Use `run_with_spinner(..., progress=True)` and emit `on_progress(pct=..., done=..., total=..., detail=...)` from collectors so users see both progress % and *what* is currently being scanned (ecosystems, batches, images, drives) on a TTY while staying completely silent when piped or in `--json` mode.
 
 ---
@@ -62,7 +67,7 @@ Never bind `DARK_GRAY` as a Python function default argument (`col=DARK_GRAY`), 
 | Role | Glyph / Style |
 |---|---|
 | Box borders | `╭ ╮ ╰ ╯ │ ─ ├ ┤ ┬ ┴ ┼` in `DARK_GRAY` |
-| Active selection pointer | `{CYAN}{BOLD}❯{RESET} ` + full-row `BG_SEL` |
+| Active / unselected gutter | `row_prefix(selected)`: `{CYAN}{BOLD}❯{RESET} ` (selected) vs `'  '` (unselected) — **strictly 2 cells wide** so column 0 stays aligned across every row |
 | Folder fold / expand | `▸` (collapsed) / `▾` (expanded) |
 | Folder parent back entry | `..` at row 0 of any L1 folder view |
 | Tree children | `├─` / `└─` in `DARK_GRAY` |
@@ -137,6 +142,26 @@ SIG_LO, SIG_HI = 28, 78
 BOLD, DIM, RESET = '\033[1m', '\033[2m', '\033[0m'
 ANSI_RE = re.compile(r'\x1b\[[0-9;]*[a-zA-Z]')
 SPINNER_FRAMES = ('⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏')
+WIDE_AMBIGUOUS = os.environ.get('NCRUSH_WIDE_AMBIGUOUS', '').strip().lower() in ('1', 'true', 'yes')
+_ASCII_BOX_MAP = str.maketrans('╭╮╰╯│─├┤┬┴┼', '++++|-+++++')
+
+
+def set_wide_ambiguous(enabled: bool):
+    """Toggle CJK double-width ambiguous mode (counts eaw='A' as 2 cells & uses 1-cell ASCII box chrome)."""
+    global WIDE_AMBIGUOUS
+    WIDE_AMBIGUOUS = bool(enabled)
+
+
+def supports_truecolor() -> bool:
+    """True when terminal supports 24-bit SGR (38;2;r;g;b); False on macOS Terminal.app / 256-color TTYs."""
+    if os.environ.get('TERM_PROGRAM') == 'Apple_Terminal' or os.environ.get('TERM', '') in ('', 'dumb'):
+        return False
+    ct = os.environ.get('COLORTERM', '').lower()
+    if ct in ('truecolor', '24bit'):
+        return True
+    return os.environ.get('TERM_PROGRAM', '') in (
+        'iTerm.app', 'WezTerm', 'vscode', 'ghostty', 'Alacritty', 'kitty', 'Hyper',
+    )
 
 
 def _parse_osc11_lum(resp: str):
@@ -148,8 +173,17 @@ def _parse_osc11_lum(resp: str):
 
 
 def detect_terminal_theme(timeout: float = 0.12) -> str:
-    """Auto-detect light vs dark terminal via live OSC 11 query with COLORFGBG fallback."""
-    if os.environ.get('TERM', '') not in ('', 'dumb'):
+    """Auto-detect light vs dark via NCRUSH_THEME, live OSC 11 (tmux/screen aware), and COLORFGBG."""
+    forced = os.environ.get('NCRUSH_THEME', '').strip().lower()
+    if forced in ('dark', 'light'):
+        return forced
+
+    term = os.environ.get('TERM', '')
+    in_screen = bool(os.environ.get('STY')) or term.startswith('screen')
+    in_tmux = bool(os.environ.get('TMUX'))
+    eff_timeout = min(timeout, 0.04) if in_tmux else timeout
+
+    if term not in ('', 'dumb') and not (in_screen and not in_tmux):
         in_fd = out_fd = None
         close_fd = False
         try:
@@ -172,7 +206,7 @@ def detect_terminal_theme(timeout: float = 0.12) -> str:
                 termios.tcsetattr(in_fd, termios.TCSANOW, new)
                 os.write(out_fd, b'\033]11;?\007')
                 buf = bytearray()
-                deadline = time.monotonic() + timeout
+                deadline = time.monotonic() + eff_timeout
                 while time.monotonic() < deadline:
                     rem = deadline - time.monotonic()
                     if not select.select([in_fd], [], [], min(0.02, max(0.001, rem)))[0]:
@@ -230,7 +264,51 @@ apply_ncrush_theme('dark')  # safe import-time default; call apply_ncrush_theme(
 def char_width(ch: str) -> int:
     if unicodedata.combining(ch):
         return 0
-    return 2 if unicodedata.east_asian_width(ch) in ('W', 'F') else 1
+    ea = unicodedata.east_asian_width(ch)
+    return 2 if (ea in ('W', 'F') or (WIDE_AMBIGUOUS and ea == 'A')) else 1
+
+
+def row_prefix(selected: bool) -> str:
+    """Consistent 2-cell selection gutter so column 0 stays flush across selected & unselected rows."""
+    return f'{CYAN}{BOLD}❯{RESET} ' if selected else '  '
+
+
+def compute_layout(term_cols: int, col_specs=None, max_outer: int = 108, min_outer: int = 84, indent_w: int = 2) -> dict:
+    """Derive exact column widths and interior width from terminal width.
+    col_specs: list of (header, align, fixed_w_or_None, min_w, flex_weight)
+    """
+    if col_specs is None:
+        col_specs = [
+            ('NAME',   'left',  None, 18, 0.55),
+            ('DETAIL', 'left',  None, 16, 0.45),
+            ('META',   'right', 10,   10, 0.0),
+            ('STATUS', 'left',  10,   10, 0.0),
+        ]
+    n = len(col_specs)
+    target_outer = max(min_outer, min(max_outer, term_cols - indent_w * 2))
+    chrome = 2 + 2 * n + max(0, n - 1)
+    avail = max(sum(s[3] for s in col_specs), target_outer - chrome)
+    fixed_total = sum(s[2] for s in col_specs if s[2] is not None)
+    flex_specs = [(i, s) for i, s in enumerate(col_specs) if s[2] is None]
+    flex_avail = max(sum(s[3] for _, s in flex_specs), avail - fixed_total)
+    weight_sum = sum(max(0.01, s[4]) for _, s in flex_specs) or 1.0
+
+    widths = [s[2] or 0 for s in col_specs]
+    rem = flex_avail
+    for pos, (i, s) in enumerate(flex_specs):
+        if pos == len(flex_specs) - 1:
+            widths[i] = max(s[3], rem)
+        else:
+            w = max(s[3], int(flex_avail * (max(0.01, s[4]) / weight_sum)))
+            widths[i] = w
+            rem -= w
+    inner_w = sum(widths) + 2 * n + max(0, n - 1)
+    return {
+        'headers': [s[0] for s in col_specs],
+        'aligns':  [s[1] for s in col_specs],
+        'widths':  widths,
+        'inner_w': inner_w,
+    }
 
 
 def vis_len(s: str) -> int:
@@ -280,41 +358,52 @@ def pad_cell(s: str, width: int, align: str = 'left', bg: str = '') -> str:
     return f'{bg}{s}{" " * pad}{RESET if bg else ""}'
 
 
-def ncrush_sig(t: float = None, animated: bool = True) -> str:
-    """Signature ncrush bottom-right ⬡/⬢ marker (border-toned nhex.c sigmoid pulse)."""
+def ncrush_sig(t: float = None, animated: bool = True, truecolor: bool = None) -> str:
+    """Signature ncrush bottom-right ⬡/⬢ marker (border-toned nhex.c sigmoid pulse; 24-bit or 256-color)."""
     if not animated:
         return f'{DARK_GRAY}⬡{RESET}'
     if t is None:
         t = -time.monotonic() * 3.0  # matches nhex.c: t -= 0.06 every 20ms (~2.1s cycle)
     s = math.sin(t)
     v = max(0, min(255, int(SIG_LO + (SIG_HI - SIG_LO) / (1.0 + math.exp(-5.0 * s)))))
-    return f'\033[38;2;{v};{v};{v}m{"⬢" if s > 0 else "⬡"}{RESET}'
+    glyph = '⬢' if s > 0 else '⬡'
+    use_tc = supports_truecolor() if truecolor is None else truecolor
+    if use_tc:
+        return f'\033[38;2;{v};{v};{v}m{glyph}{RESET}'
+    idx = 232 + max(0, min(23, int(round((v - 8) / 10.0))))
+    return f'\033[38;5;{idx}m{glyph}{RESET}'
 
 
 def render_junction_line(
-    left_widths, right_widths, left_ch, right_ch,
+    top_widths, bot_widths, left_ch, right_ch,
     fill_ch='─', col=None, indent='  ',
     sig: bool = False, sig_animated: bool = False,
 ) -> str:
+    """Render a horizontal border/divider between row above (`top_widths` -> ┴) and row below (`bot_widths` -> ┬)."""
     if col is None:
         col = DARK_GRAY
+    if WIDE_AMBIGUOUS:
+        left_ch = left_ch.translate(_ASCII_BOX_MAP)
+        right_ch = right_ch.translate(_ASCII_BOX_MAP)
+        fill_ch = fill_ch.translate(_ASCII_BOX_MAP)
     top_cuts, pos = set(), 0
-    for w in left_widths[:-1]:
+    for w in top_widths[:-1]:
         pos += w + 2
         top_cuts.add(pos)
         pos += 1
     bot_cuts, pos = set(), 0
-    for w in right_widths[:-1]:
+    for w in bot_widths[:-1]:
         pos += w + 2
         bot_cuts.add(pos)
         pos += 1
 
-    ref = left_widths if left_widths else right_widths
+    ref = top_widths if top_widths else bot_widths
     total_inner = sum(ref) + 2 * len(ref) + max(0, len(ref) - 1)
+    ch_cr, ch_up, ch_dn = ('+', '+', '+') if WIDE_AMBIGUOUS else ('┼', '┴', '┬')
     chars = []
     for i in range(total_inner):
         in_t, in_b = i in top_cuts, i in bot_cuts
-        chars.append('┼' if (in_t and in_b) else '┴' if in_t else '┬' if in_b else fill_ch)
+        chars.append(ch_cr if (in_t and in_b) else ch_up if in_t else ch_dn if in_b else fill_ch)
 
     if sig and len(chars) >= 3 and chars[-2] == fill_ch:
         body = f'{"".join(chars[:-2])}{RESET}{ncrush_sig(animated=sig_animated)}{col}{chars[-1]}'
@@ -326,18 +415,20 @@ def render_junction_line(
 def render_full_span_row(text: str, total_inner_w: int, col=None, indent='  ', bg: str = '') -> str:
     if col is None:
         col = DARK_GRAY
+    vbar = '|' if WIDE_AMBIGUOUS else '│'
     padded = pad_cell(text, max(0, total_inner_w - 2), 'left', bg=bg)
-    return f'{indent}{col}│{RESET}{bg} {padded} {RESET if bg else ""}{col}│{RESET}'
+    return f'{indent}{col}{vbar}{RESET}{bg} {padded} {RESET if bg else ""}{col}{vbar}{RESET}'
 
 
 def render_grid_row(cells, widths, aligns=None, col=None, indent='  ', selected: bool = False) -> str:
     if col is None:
         col = DARK_GRAY
+    vbar = '|' if WIDE_AMBIGUOUS else '│'
     aligns = aligns or ['left'] * len(cells)
     bg = BG_SEL if selected else ''
-    sep = f'{RESET}{bg}{col}│{RESET}{bg}' if selected else f'{col}│{RESET}'
+    sep = f'{RESET}{bg}{col}{vbar}{RESET}{bg}' if selected else f'{col}{vbar}{RESET}'
     inner = sep.join(f'{bg} {pad_cell(c, w, al, bg=bg)} {RESET if bg else ""}' for c, w, al in zip(cells, widths, aligns))
-    return f'{indent}{col}│{RESET}{inner}{col}│{RESET}'
+    return f'{indent}{col}{vbar}{RESET}{inner}{col}{vbar}{RESET}'
 
 
 def find_ncrush_marker(visible_lines: list):
@@ -457,10 +548,12 @@ def run_with_spinner(
             if cur_pct is not None:
                 if cols >= 72:
                     filled = int(round((cur_pct / 100.0) * 10))
-                    bar_part = f'  {color}{"█" * filled}{DARK_GRAY}{"░" * (10 - filled)}{RESET} {WHITE}{cur_pct:3d}%{RESET}'
+                    bf, be = ('#', '-') if WIDE_AMBIGUOUS else ('█', '░')
+                    bar_part = f'  {color}{bf * filled}{DARK_GRAY}{be * (10 - filled)}{RESET} {WHITE}{cur_pct:3d}%{RESET}'
                 else:
                     bar_part = f'  {WHITE}{cur_pct:3d}%{RESET}'
-            detail_part = f'  {GRAY}· {cur_detail}{RESET}' if cur_detail else ''
+            dot = '.' if WIDE_AMBIGUOUS else '·'
+            detail_part = f'  {GRAY}{dot} {cur_detail}{RESET}' if cur_detail else ''
             if clear_screen:
                 raw_line = f'  {color}{BOLD}{frame} {label}{RESET}{bar_part}{detail_part}'
                 sys.stdout.write(f'\033[2;1H\033[2K{truncate_ansi(raw_line, max(20, cols - 1))}')
@@ -483,13 +576,25 @@ def run_with_spinner(
 
 ---
 
-## 5. Layout Formula & Viewport Loop
+## 5. Layout Formula, Junction Examples & Viewport Loop
 
-- **Width invariant**: Given column widths `W = [w0, w1, ..., wk]`, the exact interior width between outer `│` borders is:
+- **Width invariant**: Given column widths `W = [w0, w1, ..., wk]` from `compute_layout(term_cols)`, the exact interior width between outer `│` borders is:
   ```python
   inner_w = sum(W) + 2 * len(W) + (len(W) - 1)
   ```
   Pass `[inner_w - 2]` to `render_junction_line()` whenever transitioning to/from a full-span row (`render_full_span_row`), because a 1-column row has `2` spaces of padding (`(inner_w - 2) + 2 = inner_w`).
+- **Junction semantics (`top_widths` vs `bot_widths`)**: `top_widths` describes the row **above** the line (produces `┴`), `bot_widths` describes the row **below** the line (produces `┬`), and shared dividers produce `┼`:
+  ```python
+  # 1. Top border above a full-span banner row
+  render_junction_line([], [inner_w - 2], '╭', '╮')
+  # 2. Full-span banner -> multi-column grid header (yields ┬ at column boundaries)
+  render_junction_line([inner_w - 2], W, '├', '┤')
+  # 3. Multi-column grid -> full-span preview/action row (yields ┴ at column boundaries)
+  render_junction_line(W, [inner_w - 2], '├', '┤')
+  # 4. Signed bottom border under a full-span row (ends with ...─⬡─╯)
+  render_junction_line([inner_w - 2], [], '╰', '╯', sig=True, sig_animated=True)
+  ```
+- **Selection gutter**: Prefix column 0 of every selectable row with `row_prefix(is_sel)` (`❯ ` vs `'  '`, strictly 2 cells wide) so selected and unselected names stay flush.
 - **Startup theme call**: Call `apply_ncrush_theme()` once at the top of `main()` (skipping only for pure machine-output modes like `--json`).
 - **Frame flush (anti-flicker)**: Build the full visible slice starting with `\033[H`, append `\033[K\r\n` per line and `\033[J` at the end, and perform **one single `sys.stdout.write(''.join(buf))`**. Then locate `marker_pos = find_ncrush_marker(visible)` and pass it into `read_key_pulsed()`.
 - **Clean exit**: Always wrap interactive mode in `try / finally` + `SIGINT`/`SIGTERM` handlers restoring `termios` and writing `\033[?25h\033[?1049l`.
@@ -501,8 +606,8 @@ def run_with_spinner(
 Before shipping any app built with this skill, verify all 7 items:
 
 1. **Zero Box Misalignment**: Test `compute_layout(cols)` at widths `84`, `108`, `136` — every rendered box line (including the bottom border with `sig=True`) must have identical `vis_len() == inner_w + 2 + len(indent)`.
-2. **Light & Dark Readability**: Verify `apply_ncrush_theme('light')` and `apply_ncrush_theme('dark')` both switch palettes cleanly, primary text uses `\033[39m`, and OSC 11 luminance parsing handles 2-digit and 4-digit RGB channels.
-3. **Border-Toned Signature Present**: Bottom-right border ends with `⬡─╯` (static) or `⬡─╯`/`⬢─╯` (interactive) pulsing within `SIG_LO..SIG_HI` (never glaring white), and `find_ncrush_marker()` resolves exact 1-based `(row, col)`.
+2. **Light & Dark Readability (`tmux`/`screen` safe)**: Verify `apply_ncrush_theme('light')`, `apply_ncrush_theme('dark')`, and `NCRUSH_THEME=light` switch palettes cleanly, primary text uses `\033[39m`, OSC 11 luminance parsing handles 2-digit and 4-digit RGB channels, and GNU `screen` skips OSC 11 without stalling.
+3. **Border-Toned Signature Present (24-bit + 256-Color Safe)**: Bottom-right border ends with `⬡─╯` / `⬡-+` (static) or `⬡`/`⬢` (interactive) pulsing within `SIG_LO..SIG_HI` (24-bit) and `234..239` / `248..254` (256-color fallback for macOS `Terminal.app`), and `find_ncrush_marker()` resolves exact 1-based `(row, col)`.
 4. **Live Braille Progress Spinners**: All blocking startup scans, refreshes, audits, and live task steps animate with `SPINNER_FRAMES` (`⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏`) + percentage bar and live phase/target label via `run_with_spinner(..., progress=True)`, never static banners or legacy `|/-\` ASCII bars, and emit zero spinner ANSI escapes when piped.
 5. **Navigation Ergonomics**: Every L1 folder view places `..` at row 0, and `b` / `Esc` / `Backspace` / `←` steps up cleanly.
 6. **Static / Pipe Cleanliness**: Running with `-s` or piped produces a complete report with no alternate-screen codes (`\033[?1049h`) and exits `0`.

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.2.0] - 2026-12-18
+
+### Added & Fixed
+- **Default `compute_layout()` Included in Reference Core**: Added a reusable fixed + proportional-flex `compute_layout(term_cols, col_specs=...)` helper directly into Section 4 so the drop-in core is 100% self-contained and immediately testable against the verification checklist.
+- **Explicit Junction Semantics & Examples**: Renamed `render_junction_line` parameters from `left_widths, right_widths` to `top_widths, bot_widths` (clearly mapping above -> `┴`, below -> `┬`) and added 4 canonical call examples (top border, banner->grid, grid->footer, signed bottom border).
+- **Standardized 2-Cell Selection Gutter (`row_prefix`)**: Added `row_prefix(selected)` (`❯ ` vs `'  '`) so selected and unselected names stay strictly flush in column 0.
+- **256-Color Grayscale Pulse Fallback (macOS `Terminal.app` Safe)**: Added `supports_truecolor()` (returning `False` on `Apple_Terminal` and non-truecolor TTYs); `ncrush_sig()` now falls back cleanly from 24-bit `38;2;v;v;v` to the 256-color grayscale cube (`38;5;234..239` dark = exact `rgb 28..78`; `38;5;254..248` light = `rgb 228..168`).
+- **CJK Ambiguous-Width Support (`NCRUSH_WIDE_AMBIGUOUS=1` / `set_wide_ambiguous`)**: Documented `eaw=N` (`⬡`, `⬢`, `❯`, `▸`, `▾`, `░`, Braille `⠋..⠏`) vs `eaw=A` (`╭─│├┤┬┴┼■●○·█`) widths and added an automatic 1-cell ASCII box-chrome fallback (`+-|#.`) + 2-cell `'A'` content counting for CJK double-width-ambiguous terminals (iTerm2/PuTTY).
+- **`tmux` & GNU `screen` OSC 11 Handling + `NCRUSH_THEME` Override**: Added instant `NCRUSH_THEME=light|dark` env override, skipped bare OSC 11 under GNU `screen` (`STY`) to eliminate 120ms stalls, and capped OSC 11 waits to 40ms under `tmux` (`TMUX`) before falling back to `COLORFGBG`.
+
+---
+
 ## [1.1.0] - 2026-12-18
 
 ### Added
