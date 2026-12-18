@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.0] - 2026-12-18
+
+### Added
+- **Standard Live Braille Progress Spinner (`SPINNER_FRAMES` + `run_with_spinner()`)**:
+  - Codified the 10-frame 1-cell Braille spinner (`⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏`) at 80ms cadence (~12.5 fps) paired with a compact 10-cell percentage bar (`██████░░░░  62%`, gracefully collapsing to numeric `%` below 72 cols) and live active phase/target indicator (`· apt, docker`, `· OSV.dev batch 2/4`, `· SMART /dev/sdd`) as a core `ncrush` design pillar, replacing static busy banners and legacy ASCII `|/-\` spinners.
+  - Added drop-in zero-dependency `run_with_spinner(label, fn, ..., color=None, clear_screen=False, enabled=True, progress=False)` using `threading.Thread` and thread-safe `on_progress(pct=..., done=..., total=..., detail=...)` injection, ANSI-aware truncation to prevent line wrap, clean `\033[2K\r\033[?25h` teardown on CLI startup, flicker-free `\033[2;1H\033[2K` updates inside alt-screen TUIs, and automatic pass-through when stdout is not a TTY.
+  - Expanded the mandatory verification checklist from 6 to 7 items to enforce live Braille progress feedback across all `ncrush` tools.
+
+---
+
 ## [1.0.0] - 2026-12-18
 
 ### Added
