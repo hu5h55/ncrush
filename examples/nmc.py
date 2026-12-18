@@ -72,42 +72,56 @@ def detect_theme() -> str:
     in_screen = bool(os.environ.get("STY")) or term.startswith("screen")
     in_tmux = bool(os.environ.get("TMUX"))
     if sys.stdin.isatty() and term not in ("", "dumb") and not (in_screen and not in_tmux):
-        fd = sys.stdin.fileno()
-        old = None
+        in_fd = out_fd = None
+        close_fd = False
         try:
-            old = termios.tcgetattr(fd)
-            new = termios.tcgetattr(fd)
-            new[3] &= ~(termios.ECHO | termios.ICANON)
-            new[6][termios.VMIN] = 0
-            new[6][termios.VTIME] = 0
-            termios.tcsetattr(fd, termios.TCSANOW, new)
-            sys.stdout.write("\033]11;?\007")
-            sys.stdout.flush()
-            data = bytearray()
-            deadline = time.monotonic() + (0.04 if in_tmux else 0.12)
-            while time.monotonic() < deadline:
-                ready, _, _ = select.select([fd], [], [], 0.015)
-                if not ready:
+            if sys.stderr.isatty():
+                in_fd, out_fd = sys.stdin.fileno(), sys.stderr.fileno()
+            else:
+                in_fd = out_fd = os.open("/dev/tty", os.O_RDWR | os.O_NOCTTY)
+                close_fd = True
+        except OSError:
+            in_fd = None
+        if in_fd is not None:
+            old = None
+            try:
+                old = termios.tcgetattr(in_fd)
+                new = termios.tcgetattr(in_fd)
+                new[3] &= ~(termios.ECHO | termios.ICANON)
+                new[6][termios.VMIN] = 0
+                new[6][termios.VTIME] = 0
+                termios.tcsetattr(in_fd, termios.TCSANOW, new)
+                os.write(out_fd, b"\033]11;?\007")
+                data = bytearray()
+                deadline = time.monotonic() + (0.04 if in_tmux else 0.12)
+                while time.monotonic() < deadline:
+                    ready, _, _ = select.select([in_fd], [], [], 0.015)
+                    if not ready:
+                        if b"\007" in data or b"\033\\" in data:
+                            break
+                        continue
+                    chunk = os.read(in_fd, 256)
+                    if not chunk:
+                        break
+                    data.extend(chunk)
                     if b"\007" in data or b"\033\\" in data:
                         break
-                    continue
-                chunk = os.read(fd, 256)
-                if not chunk:
-                    break
-                data.extend(chunk)
-                if b"\007" in data or b"\033\\" in data:
-                    break
-            lum = parse_osc11_luminance(data.decode("ascii", errors="ignore"))
-            if lum is not None:
-                return "light" if lum >= 0.5 else "dark"
-        except (OSError, termios.error, ValueError):
-            pass
-        finally:
-            if old is not None:
-                try:
-                    termios.tcsetattr(fd, termios.TCSANOW, old)
-                except (OSError, termios.error):
-                    pass
+                lum = parse_osc11_luminance(data.decode("ascii", errors="ignore"))
+                if lum is not None:
+                    return "light" if lum >= 0.5 else "dark"
+            except (OSError, termios.error, ValueError):
+                pass
+            finally:
+                if old is not None:
+                    try:
+                        termios.tcsetattr(in_fd, termios.TCSANOW, old)
+                    except (OSError, termios.error):
+                        pass
+                if close_fd:
+                    try:
+                        os.close(in_fd)
+                    except OSError:
+                        pass
 
     colorfgbg = os.environ.get("COLORFGBG", "")
     if ";" in colorfgbg:
@@ -413,7 +427,8 @@ class NcrushMC:
         mid = P["DARK_GRAY"]
         right_fill = max(0, rw - 2)
         return (f"  {lc}{box_char('╰')}{box_run('─', lw)}{RESET}"
-                f"{mid}{box_char('┴')}{RESET}{rc}{box_run('─', right_fill)}{ncrush_sig(animated)}{box_char('─')}{box_char('╯')}{RESET}")
+                f"{mid}{box_char('┴')}{RESET}{rc}{box_run('─', right_fill)}{RESET}"
+                f"{ncrush_sig(animated)}{rc}{box_char('─')}{box_char('╯')}{RESET}")
 
     def _title_line(self) -> str:
         left, right = self.panes
@@ -532,11 +547,8 @@ class NcrushMC:
 
     def draw(self) -> None:
         lines = self.render()
-        buf = ["\033[H"]
-        for line in lines:
-            buf.append(line + "\033[K\r\n")
-        buf.append("\033[J")
-        sys.stdout.write("".join(buf))
+        body = "\033[K\r\n".join(lines) + "\033[K"
+        sys.stdout.write("\033[H" + body + "\033[J")
         sys.stdout.flush()
 
     def marker_position(self) -> Optional[tuple[int, int]]:
@@ -786,7 +798,8 @@ class NcrushMC:
             if self.viewer["truncated"]:
                 tail += "   [first 4 MiB only]"
             lines.append(color_text(visible_text(tail, max(1, cols - 1)), P["GRAY"]))
-            sys.stdout.write("\033[H" + "".join(line + "\033[K\r\n" for line in lines[:rows]) + "\033[J")
+            body = "\033[K\r\n".join(lines[:rows]) + "\033[K"
+            sys.stdout.write("\033[H" + body + "\033[J")
             sys.stdout.flush()
             key = self.read_key()
             if key in ("q", "Q", "ESC", "F10", "CTRL_C"):
@@ -858,13 +871,12 @@ class NcrushMC:
         bottom = "  " + P["DARK_GRAY"] + box_char("╰") + box_run("─", box_w - 2) + box_char("╯") + RESET
         lines = [top]
         for item in help_lines[:box_h - 2]:
-            body = visible_text(item, box_w - 2)
+            body = visible_text(item, max(1, box_w - 4))
             lines.append("  " + P["DARK_GRAY"] + box_char("│") + RESET + " " + body + " " + P["DARK_GRAY"] + box_char("│") + RESET)
         lines.append(bottom)
         pad_top = max(0, (rows - len(lines)) // 2)
-        output = ["\033[H\033[2J"] + ["\r\n"] * pad_top
-        output += [line + "\033[K\r\n" for line in lines]
-        sys.stdout.write("".join(output))
+        body = ("\r\n" * pad_top) + "\033[K\r\n".join(lines) + "\033[K"
+        sys.stdout.write("\033[H\033[2J" + body)
         sys.stdout.flush()
         self.read_key()
 
