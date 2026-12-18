@@ -38,6 +38,36 @@ Copy [`SKILL.md`](./SKILL.md) directly into your prompt, system instructions, or
 
 ---
 
+## Examples
+
+Runnable single-file zero-dependency apps generated directly from [`SKILL.md`](./SKILL.md) live in [`examples/`](./examples):
+
+| Example | Description | Run |
+| :--- | :--- | :--- |
+| [`examples/nls.py`](./examples/nls.py) | `ncrush`-styled `ls` with L0/L1 directory drill-down (`..` back row), L2 file metadata focus card, hidden-file toggle (`.`), and `-s` static mode | `python3 examples/nls.py [PATH]` |
+| [`examples/nmc.py`](./examples/nmc.py) | Midnight Commander-inspired dual-pane terminal file manager with inline viewer (`F3`), editor (`F4`), copy/move/mkdir/delete (`F5–F8`), and `--static` mode | `python3 examples/nmc.py [LEFT] [RIGHT]` |
+
+```text
+  nls v1.0.0  │  Overview
+  ╭───────────────────────────────────────────────────────────────────────────╮
+  │ ~/ncrush                                                                  │
+  ├────────────────────────────────┬──────────┬──────────────────┬────────────┤
+  │ Name                           │     Size │ Modified         │ Mode       │
+  ├────────────────────────────────┼──────────┼──────────────────┼────────────┤
+  │   ▸ examples/                  │        - │ 2026-12-18 23:02 │ drwxr-xr-x │
+  │     CHANGELOG.md               │     4.2K │ 2026-12-18 22:54 │ -rw-r--r-- │
+  │     LICENSE                    │     1.0K │ 2026-12-18 21:25 │ -rw-r--r-- │
+  │     README.md                  │     3.3K │ 2026-12-18 22:54 │ -rw-r--r-- │
+  │     SKILL.md                   │    31.1K │ 2026-12-18 22:54 │ -rw-r--r-- │
+  ├────────────────────────────────┴──────────┴──────────────────┴────────────┤
+  │ 5 entries                                                                 │
+  │                                                                           │
+  ╰─────────────────────────────────────────────────────────────────────────⬡─╯
+  ■ 1 dirs  ■ 4 files  39.7K  │  host  23:03:02
+```
+
+---
+
 ## Tools Built With `ncrush`
 
 | Tool | Purpose |
