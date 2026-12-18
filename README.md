@@ -1,0 +1,46 @@
+# `ncrush` ⬡
+
+![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)
+![Format](https://img.shields.io/badge/format-Agent%20Skill%20(SKILL.md)-informational.svg)
+![License](https://img.shields.io/badge/license-MIT-green.svg)
+
+**`ncrush`** is a portable, single-file AI skill and terminal UI/UX design system for building sleek, zero-dependency interactive TUI/CLI applications.
+
+Drop [`SKILL.md`](./SKILL.md) into any AI assistant (Antigravity, Claude Code, Codex, Cursor, Gemini CLI, or a plain chat prompt) to recreate the exact visual language, progressive drill-down ergonomics, automatic light/dark terminal adaptation, and subtle border-matched breathing `⬡`/`⬢` signature.
+
+---
+
+## Core Features
+
+- **Zero-Dependency Stdlib Engine**: Pure ANSI + Python 3 stdlib (`termios`, `tty`, `select`, `shutil`, `unicodedata`, `math`) — no `curses`, `rich`, or `textual` overhead.
+- **Automatic Light & Dark Adaptation (No Theme Selector)**: Live OSC 11 terminal background detection (`\033]11;?\007` with `COLORFGBG` fallback) + native default foreground (`\033[39m`), readable out-of-the-box on both white and dark terminals.
+- **Progressive Drill-Down (`L0 → L1 → L2`)**: Rounded box-drawing overview grids (`╭ ╮ ╰ ╯ ├ ┤ ┬ ┴ ┼`), `..` parent navigation at the top of L1 folder views, `b`/`Esc`/`←` back stepping, and safe L2 confirmation checkpoints.
+- **Dual TTY / Static Output**: Full interactive TUI in a TTY; crisp static rounded-box output with `-s` / `--static` or when piped.
+- **Subtle Border-Toned Breathing `⬡`/`⬢` Signature**: Embedded in the bottom-right box border (`╰───────⬡─╯`), pulsing smoothly at border-line brightness via surgical 1-cell ANSI updates (~16 fps, zero full redraws, zero threads).
+
+---
+
+## Using This Skill
+
+### Antigravity / Agent Skills Discovery
+```bash
+git clone https://github.com/hu5h55/ncrush.git ~/.gemini/config/skills/ncrush
+```
+
+### Project-Local Workspace Skill (`.agents/skills/`)
+```bash
+git clone https://github.com/hu5h55/ncrush.git .agents/skills/ncrush
+```
+
+### Any Other AI / Chat Assistant
+Copy [`SKILL.md`](./SKILL.md) directly into your prompt, system instructions, or custom rules file.
+
+---
+
+## Tools Built With `ncrush`
+
+| Tool | Purpose |
+| :--- | :--- |
+| [`mdamn`](https://github.com/hu5h55/mdamn) | Linux `mdadm` RAID & SMART progressive drill-down TUI/CLI |
+| [`dockver`](https://github.com/hu5h55/dockver) | Docker Compose local vs. upstream image checker & storage hygiene TUI/CLI |
+| [`nbom`](https://github.com/hu5h55/nbom) | Host Software Bill of Materials explorer & RFC 4180 `.sbom` CSV exporter |
