@@ -1,17 +1,18 @@
 ---
 name: ncrush
-version: "1.0.0"
+version: "1.1.0"
 description: >-
   Terminal UI/UX design system and implementation guide for building sleek,
   zero-dependency interactive TUI/CLI applications (styled after dockver,
   mdamn, and nbom). Use whenever creating or upgrading a terminal tool,
   dashboard, inspector, or interactive CLI that needs rounded box-drawing
   grids, progressive L0->L1->L2 drill-down, safe action checkpoints,
-  automatic light/dark terminal adaptation, dual TTY/static output, and
-  the signature bottom-right border-toned breathing ⬡/⬢ marker.
+  live Braille spinners with percentage and phase progress, automatic
+  light/dark terminal adaptation, dual TTY/static output, and the signature
+  bottom-right border-toned breathing ⬡/⬢ marker.
 ---
 
-# ncrush — Portable Terminal UI/UX Skill (`v1.0.0`)
+# ncrush — Portable Terminal UI/UX Skill (`v1.1.0`)
 
 **ncrush** is a transferable, zero-dependency terminal UI/UX standard for purpose-built CLI/TUI utilities (used by [`mdamn`](https://github.com/hu5h55/mdamn), [`dockver`](https://github.com/hu5h55/dockver), and [`nbom`](https://github.com/hu5h55/nbom)). Drop this single Markdown file into any AI assistant, prompt, or `skills/ncrush/SKILL.md` folder to reproduce the exact look, interaction model, automatic light/dark adaptation, and subtle border-matched breathing `⬡` watermark across new tools.
 
@@ -19,7 +20,7 @@ description: >-
 
 ## 1. Core Design Pillars
 
-1. **Zero-Dependency Stdlib First**: Use raw ANSI escape codes and standard library primitives (`termios`, `tty`, `select`, `shutil`, `signal`, `unicodedata`, `math`) — no `curses`, `rich`, `textual`, or `blessed` bloat. Runs reliably over SSH, containers, minimal Linux, and macOS.
+1. **Zero-Dependency Stdlib First**: Use raw ANSI escape codes and standard library primitives (`termios`, `tty`, `select`, `shutil`, `signal`, `threading`, `unicodedata`, `math`) — no `curses`, `rich`, `textual`, or `blessed` bloat. Runs reliably over SSH, containers, minimal Linux, and macOS.
 2. **Automatic Light & Dark Terminal Adaptation (No Theme Selector)**:
    - Never hardcode bright-white (`255`) for primary text — always use `\033[39m` (the terminal's native default foreground) so primary text is legible on **both** light and dark terminals even when piped.
    - Auto-detect the live terminal background at startup via a fast non-blocking **OSC 11** query (`\033]11;?\007`, ~2ms locally, 120ms max timeout on `/dev/tty` or `stderr` so `stdout` is never polluted) with `COLORFGBG` fallback, automatically selecting the matched dark or light 256-color semantic palette.
@@ -35,6 +36,7 @@ description: >-
 6. **The Signature Border-Matched `⬡` Marker**: Every primary/bottom-most box carries a subtle `⬡` embedded in its bottom-right border (`╰─────────⬡─╯`, placed at `chars[-2]`).
    - **Static mode**: `DARK_GRAY` `⬡` blended stealthily into the border.
    - **Interactive mode**: breathes subtly **at border-line brightness** (never glaring white!) using the `nhex.c` sigmoid pulse (`⬡` ↔ `⬢`, dark: `rgb 28..78` matching `#444` border; light: `rgb 232..168` matching `#bcbcbc` border) via a surgical 1-cell ANSI jump (`\033[row;colH`) at ~16 fps with zero flicker and zero threads.
+7. **Live Braille Progress Spinners (Never Static "Loading...")**: Any blocking scan, network query, audit, refresh, or live execution task MUST animate with the 10-frame Braille spinner (`⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏`, strictly 1 terminal cell wide) paired with a live **percentage bar + active phase/target label** (e.g. `⠋ Scanning host inventory  ██████░░░░  62%  · apt, docker`), never an old-school ASCII rotating bar (`|/-\`), a frozen static banner, or a bare timer without context. Use `run_with_spinner(..., progress=True)` and emit `on_progress(pct=..., done=..., total=..., detail=...)` from collectors so users see both progress % and *what* is currently being scanned (ecosystems, batches, images, drives) on a TTY while staying completely silent when piped or in `--json` mode.
 
 ---
 
@@ -66,6 +68,7 @@ Never bind `DARK_GRAY` as a Python function default argument (`col=DARK_GRAY`), 
 | Tree children | `├─` / `└─` in `DARK_GRAY` |
 | Status / health badges | `{GREEN}■ OK{RESET}`, `{YELLOW}■ WARN{RESET}`, `{CYAN}■ INFO{RESET}`, `{RED}■ ERR{RESET}`, `{GRAY}○ OFF{RESET}` |
 | Breadcrumb separator | ` {DARK_GRAY}❯{RESET} ` (`Overview ❯ Focus ❯ Action`) |
+| Busy / streaming spinner | `⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏` (10-frame Braille, 80ms tick) + `██████░░░░  62%  · <active phase>` |
 | Hidden brand marker | `⬡` (trough/static) / `⬢` (border-tone peak) at `...─⬡─╯` |
 
 ---
@@ -98,7 +101,7 @@ Every interactive screen renders inside a clean 3-part frame with 2-space left i
 Copy this self-contained core verbatim into any new Python `ncrush` tool (or port directly to Go/Rust/Node):
 
 ```python
-import math, os, re, select, shutil, signal, sys, termios, time, tty, unicodedata
+import math, os, re, select, shutil, signal, sys, termios, threading, time, tty, unicodedata
 
 THEME_DARK = {
     'RED':       '\033[38;5;203m',
@@ -133,6 +136,7 @@ RED = GREEN = YELLOW = BLUE = CYAN = MAGENTA = GRAY = DARK_GRAY = WHITE = BG_SEL
 SIG_LO, SIG_HI = 28, 78
 BOLD, DIM, RESET = '\033[1m', '\033[2m', '\033[0m'
 ANSI_RE = re.compile(r'\x1b\[[0-9;]*[a-zA-Z]')
+SPINNER_FRAMES = ('⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏')
 
 
 def _parse_osc11_lum(resp: str):
@@ -388,6 +392,93 @@ def read_key_pulsed(timeout: float = 0.5, marker_pos=None, term_size=None):
             r, c = marker_pos
             sys.stdout.write(f'\033[{r};{c}H{ncrush_sig(animated=True)}')
             sys.stdout.flush()
+
+
+def run_with_spinner(
+    label: str,
+    fn,
+    *args,
+    color=None,
+    clear_screen: bool = False,
+    enabled: bool = True,
+    progress: bool = False,
+    **kwargs,
+):
+    """Run blocking `fn(*args, **kwargs)` with a live Braille spinner, percentage bar & active phase."""
+    if not enabled or not sys.stdout.isatty():
+        return fn(*args, **kwargs)
+
+    if color is None:
+        color = CYAN
+
+    state = {'pct': None, 'detail': ''}
+    state_lock = threading.Lock()
+    result, err = [None], [None]
+    finished = threading.Event()
+
+    def _report(pct=None, detail=None, done=None, total=None):
+        with state_lock:
+            if done is not None and total:
+                pct = int(round((done / total) * 100))
+            if pct is not None:
+                state['pct'] = max(0, min(100, int(pct)))
+            if detail is not None:
+                state['detail'] = str(detail)
+
+    call_kwargs = dict(kwargs)
+    if progress:
+        call_kwargs['on_progress'] = _report
+
+    def _worker():
+        try:
+            result[0] = fn(*args, **call_kwargs)
+        except BaseException as exc:
+            err[0] = exc
+        finally:
+            finished.set()
+
+    t = threading.Thread(target=_worker, daemon=True)
+    t.start()
+
+    if clear_screen:
+        sys.stdout.write('\033[H\033[J')
+    else:
+        sys.stdout.write('\033[?25l')
+
+    idx = 0
+    try:
+        while True:
+            frame = SPINNER_FRAMES[idx % len(SPINNER_FRAMES)]
+            with state_lock:
+                cur_pct = state['pct']
+                cur_detail = state['detail']
+            cols = shutil.get_terminal_size((80, 24)).columns
+            bar_part = ''
+            if cur_pct is not None:
+                if cols >= 72:
+                    filled = int(round((cur_pct / 100.0) * 10))
+                    bar_part = f'  {color}{"█" * filled}{DARK_GRAY}{"░" * (10 - filled)}{RESET} {WHITE}{cur_pct:3d}%{RESET}'
+                else:
+                    bar_part = f'  {WHITE}{cur_pct:3d}%{RESET}'
+            detail_part = f'  {GRAY}· {cur_detail}{RESET}' if cur_detail else ''
+            if clear_screen:
+                raw_line = f'  {color}{BOLD}{frame} {label}{RESET}{bar_part}{detail_part}'
+                sys.stdout.write(f'\033[2;1H\033[2K{truncate_ansi(raw_line, max(20, cols - 1))}')
+            else:
+                raw_line = f'  {color}{BOLD}{frame}{RESET} {label}{bar_part}{detail_part}'
+                sys.stdout.write(f'\r\033[2K{truncate_ansi(raw_line, max(20, cols - 1))}')
+            sys.stdout.flush()
+            if finished.wait(0.08):
+                break
+            idx += 1
+    finally:
+        if not clear_screen:
+            sys.stdout.write('\033[2K\r\033[?25h')
+            sys.stdout.flush()
+
+    if err[0] is not None:
+        raise err[0]
+    return result[0]
 ```
 
 ---
@@ -407,11 +498,12 @@ def read_key_pulsed(timeout: float = 0.5, marker_pos=None, term_size=None):
 
 ## 6. Verification Checklist (Mandatory for Every `ncrush` App)
 
-Before shipping any app built with this skill, verify all 6 items:
+Before shipping any app built with this skill, verify all 7 items:
 
 1. **Zero Box Misalignment**: Test `compute_layout(cols)` at widths `84`, `108`, `136` — every rendered box line (including the bottom border with `sig=True`) must have identical `vis_len() == inner_w + 2 + len(indent)`.
 2. **Light & Dark Readability**: Verify `apply_ncrush_theme('light')` and `apply_ncrush_theme('dark')` both switch palettes cleanly, primary text uses `\033[39m`, and OSC 11 luminance parsing handles 2-digit and 4-digit RGB channels.
 3. **Border-Toned Signature Present**: Bottom-right border ends with `⬡─╯` (static) or `⬡─╯`/`⬢─╯` (interactive) pulsing within `SIG_LO..SIG_HI` (never glaring white), and `find_ncrush_marker()` resolves exact 1-based `(row, col)`.
-4. **Navigation Ergonomics**: Every L1 folder view places `..` at row 0, and `b` / `Esc` / `Backspace` / `←` steps up cleanly.
-5. **Static / Pipe Cleanliness**: Running with `-s` or piped produces a complete report with no alternate-screen codes (`\033[?1049h`) and exits `0`.
-6. **Terminal Restore**: Pressing `q`, `Ctrl+C`, or receiving `SIGTERM` cleanly restores cursor visibility and shell buffer.
+4. **Live Braille Progress Spinners**: All blocking startup scans, refreshes, audits, and live task steps animate with `SPINNER_FRAMES` (`⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏`) + percentage bar and live phase/target label via `run_with_spinner(..., progress=True)`, never static banners or legacy `|/-\` ASCII bars, and emit zero spinner ANSI escapes when piped.
+5. **Navigation Ergonomics**: Every L1 folder view places `..` at row 0, and `b` / `Esc` / `Backspace` / `←` steps up cleanly.
+6. **Static / Pipe Cleanliness**: Running with `-s` or piped produces a complete report with no alternate-screen codes (`\033[?1049h`) and exits `0`.
+7. **Terminal Restore**: Pressing `q`, `Ctrl+C`, or receiving `SIGTERM` cleanly restores cursor visibility and shell buffer.
