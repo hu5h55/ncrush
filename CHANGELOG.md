@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.3.0] - 2026-12-19
+
+### Added
+- **Letter-Key Dual-Pane Example (`examples/nmc2.py` v1.0.0)**: Added zero-dependency `nmc2` file manager with intuitive letter hotkeys (`v`/`e`/`c`/`m`/`n`/`d`/`a`/`x`/`/`), `Space` multi-select with auto-advance, bottom `ncrush` confirmation/edit checkpoints, and live Braille batch progress.
+
+### Changed
+- **Audit-Grade `nclear` (VISIBILITY) Documentation Across All Runnable Examples**:
+  - Upgraded `examples/nls.py` (`v1.0.0` → `v1.1.0`), `examples/nmc.py` (`v0.1.0` → `v0.2.0`), and `examples/nmc2.py` (`v1.0.0`) to 100% `nclear` VISIBILITY contracts with pinned `# SPDX-License-Identifier: MIT` headers, Security & Trust Boundaries, full 7-tag `Input` (`Parameters` + `External Sources`) → `Objective` → `Output` (`Return` + `Side Effects`) → `Example Output` on all 59 top-level functions and all 105 class methods, numbered `# Step N:` walkthroughs in long routines, and inline rationale comments on every broad exception catch.
+  - Verified 100% AST logic equivalence across all 3 examples (zero behavioral changes).
+
+---
+
 ## [1.2.0] - 2026-12-18
 
 ### Added & Fixed

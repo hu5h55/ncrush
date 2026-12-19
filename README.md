@@ -1,6 +1,6 @@
 # `ncrush` ⬡
 
-![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)
+![Version](https://img.shields.io/badge/version-1.3.0-blue.svg)
 ![Format](https://img.shields.io/badge/format-Agent%20Skill%20(SKILL.md)-informational.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
@@ -46,6 +46,7 @@ Runnable single-file zero-dependency apps generated directly from [`SKILL.md`](.
 | :--- | :--- | :--- |
 | [`examples/nls.py`](./examples/nls.py) | `ncrush`-styled `ls` with L0/L1 directory drill-down (`..` back row), L2 file metadata focus card, hidden-file toggle (`.`), and `-s` static mode | `python3 examples/nls.py [PATH]` |
 | [`examples/nmc.py`](./examples/nmc.py) | Midnight Commander-inspired dual-pane terminal file manager with inline viewer (`F3`), editor (`F4`), copy/move/mkdir/delete (`F5–F8`), and `--static` mode | `python3 examples/nmc.py [LEFT] [RIGHT]` |
+| [`examples/nmc2.py`](./examples/nmc2.py) | Letter-key dual-pane file manager (`v`/`e`/`c`/`m`/`n`/`d`/`a`/`x`/`/`), `Space` multi-select with auto-advance, bottom `ncrush` confirmation/edit checkpoints & Braille batch progress | `python3 examples/nmc2.py [LEFT] [RIGHT]` |
 
 ```text
   nls v1.0.0  │  Overview

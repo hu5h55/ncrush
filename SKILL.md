@@ -1,6 +1,6 @@
 ---
 name: ncrush
-version: "1.2.0"
+version: "1.3.0"
 description: >-
   Terminal UI/UX design system and implementation guide for building sleek,
   zero-dependency interactive TUI/CLI applications (styled after dockver,
@@ -13,7 +13,7 @@ description: >-
   ⬡/⬢ marker.
 ---
 
-# ncrush — Portable Terminal UI/UX Skill (`v1.2.0`)
+# ncrush — Portable Terminal UI/UX Skill (`v1.3.0`)
 
 **ncrush** is a transferable, zero-dependency terminal UI/UX standard for purpose-built CLI/TUI utilities (used by [`mdamn`](https://github.com/hu5h55/mdamn), [`dockver`](https://github.com/hu5h55/dockver), and [`nbom`](https://github.com/hu5h55/nbom)). Drop this single Markdown file into any AI assistant, prompt, or `skills/ncrush/SKILL.md` folder to reproduce the exact look, interaction model, automatic light/dark adaptation, and subtle border-matched breathing `⬡` watermark across new tools.
 
