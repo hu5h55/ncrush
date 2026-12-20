@@ -1,6 +1,6 @@
 ---
 name: ncrush
-version: "1.3.0"
+version: "1.4.0"
 description: >-
   Terminal UI/UX design system and implementation guide for building sleek,
   zero-dependency interactive TUI/CLI applications (styled after dockver,
@@ -13,9 +13,9 @@ description: >-
   ⬡/⬢ marker.
 ---
 
-# ncrush — Portable Terminal UI/UX Skill (`v1.3.0`)
+# ncrush — Portable Terminal UI/UX Skill (`v1.4.0`)
 
-**ncrush** is a transferable, zero-dependency terminal UI/UX standard for purpose-built CLI/TUI utilities (used by [`mdamn`](https://github.com/hu5h55/mdamn), [`dockver`](https://github.com/hu5h55/dockver), and [`nbom`](https://github.com/hu5h55/nbom)). Drop this single Markdown file into any AI assistant, prompt, or `skills/ncrush/SKILL.md` folder to reproduce the exact look, interaction model, automatic light/dark adaptation, and subtle border-matched breathing `⬡` watermark across new tools.
+**ncrush** is a transferable, zero-dependency terminal UI/UX standard for purpose-built CLI/TUI utilities (used by [`mdamn`](https://github.com/hu5h55/mdamn), [`dockver`](https://github.com/hu5h55/dockver), [`nbom`](https://github.com/hu5h55/nbom), and [`nnuva`](https://github.com/hu5h55/nnuva)). Drop this single Markdown file into any AI assistant, prompt, or `skills/ncrush/SKILL.md` folder to reproduce the exact look, interaction model, automatic light/dark adaptation, and subtle border-matched breathing `⬡` watermark across new tools.
 
 ---
 
@@ -86,17 +86,22 @@ Every interactive screen renders inside a clean 3-part frame with 2-space left i
 2. **Main Box** (`╭─...─╮` to `╰─...─⬡─╯`): Banner → Grid Header → Rows (with `..` at top of L1 folder views) → Anchored Action Bar(s) → 2-Row Context Preview Strip → Signed Bottom Border.
 3. **Footer Bar**: Compact legend badges + `│` + timestamp / host / scan metadata in `GRAY`.
 
-### Canonical Keymap
+### Canonical Keymap (Unix / Emacs / `less` / Vim Muscle Memory)
 | Keys | Action |
 |---|---|
-| `↑` / `↓` or `k` / `j` | Move selection cursor (with auto-viewport scrolling) |
-| `PgUp` / `PgDn` | Jump 10 rows |
+| `↑` / `↓`, `k` / `j`, `Ctrl+P` / `Ctrl+N` | Move selection cursor one row (with auto-viewport scrolling) |
+| `v` / `Ctrl+V` / `Ctrl+F` / `PgDn` | Page down one full visible viewport (`max(5, avail_h - 6)`) |
+| `V` / `Alt+V` / `Ctrl+B` / `PgUp` | Page up one full visible viewport |
+| `Ctrl+D` / `Ctrl+U` *(+ `d`/`u` when unbound)* | Half-page down / half-page up |
+| `g` / `Home` / `<`, `G` / `End` / `>` | Jump to top (first row) / jump to bottom (last row) |
+| `Ctrl+L` | Emacs-style recenter (`center → top → bottom` on repeated taps) + full clean screen redraw (`\033[2J\033[H`) |
 | `Enter` | Drill into selected folder/item, return on `..`, or confirm checkpoint button |
 | `Space` / `←` / `→` | Fold/expand group folder (L0), or switch checkpoint buttons (L2) |
 | `b` / `Esc` / `Backspace` / `←` | Step up one level (L2 → L1 → L0); clears active search filter first |
-| `a` | Open / select **All** view or batch-all action (when applicable) |
+| `a` | Open / select **All** view or summary/batch action (when applicable) |
 | `/` | Live substring filter across all items (when list can be large) |
 | `r` | Re-collect / refresh live telemetry |
+| `?` | Toggle boxed Keymap Help overlay (outside L2 checkpoints) |
 | `q` / `Ctrl+C` | Clean exit (always restore cursor + exit alt screen) |
 
 ---
@@ -432,14 +437,27 @@ def render_grid_row(cells, widths, aligns=None, col=None, indent='  ', selected:
 
 
 def find_ncrush_marker(visible_lines: list):
-    """Return 1-based (row, col) of the last visible ⬡/⬢ border marker, or None."""
+    """Return 1-based (row, col) of the trailing box border signature ('─⬡─╯'/'─⬢─╯'/'-⬡-+'/'-⬢-+'), or None."""
     for r_idx in range(len(visible_lines) - 1, -1, -1):
-        plain = ANSI_RE.sub('', visible_lines[r_idx])
-        for ch in ('⬡', '⬢'):
-            pos = plain.rfind(ch)
-            if pos != -1:
+        plain = ANSI_RE.sub('', visible_lines[r_idx]).rstrip()
+        for suffix in ('─⬡─╯', '─⬢─╯', '-⬡-+', '-⬢-+'):
+            if plain.endswith(suffix):
+                pos = len(plain) - 3
                 return (r_idx + 1, sum(char_width(c) for c in plain[:pos]) + 1)
     return None
+
+
+def recenter_scroll(sel_line: int, total_lines: int, avail_h: int, cycle_step: int = 0) -> int:
+    """Emacs Ctrl+L recenter-top-bottom: 0=center, 1=top, 2=bottom, clamped to valid scroll bounds."""
+    max_top = max(0, total_lines - avail_h)
+    mode = cycle_step % 3
+    if mode == 0:
+        target = sel_line - (avail_h // 2)
+    elif mode == 1:
+        target = sel_line - 2
+    else:
+        target = sel_line - avail_h + 3
+    return max(0, min(max_top, target))
 
 
 def _parse_key_from_fd(fd: int):
@@ -447,21 +465,35 @@ def _parse_key_from_fd(fd: int):
     if ch == '\x1b':
         if select.select([fd], [], [], 0.04)[0]:
             ch2 = os.read(fd, 1).decode('utf-8', errors='ignore')
+            if ch2 in ('v', 'V'):
+                return 'ALT_V'
             if ch2 in ('[', 'O') and select.select([fd], [], [], 0.04)[0]:
                 ch3 = os.read(fd, 1).decode('utf-8', errors='ignore')
                 if ch3 == 'A': return 'UP'
                 if ch3 == 'B': return 'DOWN'
                 if ch3 == 'C': return 'RIGHT'
                 if ch3 == 'D': return 'LEFT'
-                if ch3 in ('5', '6'):
+                if ch3 == 'H': return 'HOME'
+                if ch3 == 'F': return 'END'
+                if ch3 in ('1', '4', '5', '6', '7', '8'):
                     if select.select([fd], [], [], 0.02)[0]:
                         os.read(fd, 1)
+                    if ch3 in ('1', '7'): return 'HOME'
+                    if ch3 in ('4', '8'): return 'END'
                     return 'PGUP' if ch3 == '5' else 'PGDN'
         return 'ESC'
     if ch in ('\r', '\n'): return 'ENTER'
     if ch == ' ': return 'SPACE'
     if ch in ('\x7f', '\x08'): return 'BACKSPACE'
+    if ch == '\x02': return 'CTRL_B'
     if ch == '\x03': return 'CTRL_C'
+    if ch == '\x04': return 'CTRL_D'
+    if ch == '\x06': return 'CTRL_F'
+    if ch == '\x0c': return 'CTRL_L'
+    if ch == '\x0e': return 'CTRL_N'
+    if ch == '\x10': return 'CTRL_P'
+    if ch == '\x15': return 'CTRL_U'
+    if ch == '\x16': return 'CTRL_V'
     return ch
 
 
@@ -609,6 +641,6 @@ Before shipping any app built with this skill, verify all 7 items:
 2. **Light & Dark Readability (`tmux`/`screen` safe)**: Verify `apply_ncrush_theme('light')`, `apply_ncrush_theme('dark')`, and `NCRUSH_THEME=light` switch palettes cleanly, primary text uses `\033[39m`, OSC 11 luminance parsing handles 2-digit and 4-digit RGB channels, and GNU `screen` skips OSC 11 without stalling.
 3. **Border-Toned Signature Present (24-bit + 256-Color Safe)**: Bottom-right border ends with `⬡─╯` / `⬡-+` (static) or `⬡`/`⬢` (interactive) pulsing within `SIG_LO..SIG_HI` (24-bit) and `234..239` / `248..254` (256-color fallback for macOS `Terminal.app`), and `find_ncrush_marker()` resolves exact 1-based `(row, col)`.
 4. **Live Braille Progress Spinners**: All blocking startup scans, refreshes, audits, and live task steps animate with `SPINNER_FRAMES` (`⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏`) + percentage bar and live phase/target label via `run_with_spinner(..., progress=True)`, never static banners or legacy `|/-\` ASCII bars, and emit zero spinner ANSI escapes when piped.
-5. **Navigation Ergonomics**: Every L1 folder view places `..` at row 0, and `b` / `Esc` / `Backspace` / `←` steps up cleanly.
+5. **Navigation Ergonomics (Unix / Emacs / `less` / Vim)**: Every L1 folder view places `..` at row 0, `b` / `Esc` / `Backspace` / `←` steps up cleanly, viewport-aware paging (`v`/`Ctrl+V`/`Ctrl+F`/`PgDn`, `V`/`Alt+V`/`Ctrl+B`/`PgUp`, `Ctrl+D`/`Ctrl+U`), top/bottom (`g`/`Home`, `G`/`End`), `Ctrl+N`/`Ctrl+P`, and `Ctrl+L` recenter-top-bottom + full redraw work consistently without colliding with `find_ncrush_marker()`.
 6. **Static / Pipe Cleanliness**: Running with `-s` or piped produces a complete report with no alternate-screen codes (`\033[?1049h`) and exits `0`.
 7. **Terminal Restore**: Pressing `q`, `Ctrl+C`, or receiving `SIGTERM` cleanly restores cursor visibility and shell buffer.

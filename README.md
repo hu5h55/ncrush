@@ -1,6 +1,6 @@
 # `ncrush` ⬡
 
-![Version](https://img.shields.io/badge/version-1.3.0-blue.svg)
+![Version](https://img.shields.io/badge/version-1.4.0-blue.svg)
 ![Format](https://img.shields.io/badge/format-Agent%20Skill%20(SKILL.md)-informational.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
@@ -14,7 +14,7 @@ Drop [`SKILL.md`](./SKILL.md) into any AI assistant (Antigravity, Claude Code, C
 
 - **Zero-Dependency Stdlib Engine**: Pure ANSI + Python 3 stdlib (`termios`, `tty`, `select`, `shutil`, `threading`, `unicodedata`, `math`) — no `curses`, `rich`, or `textual` overhead.
 - **Automatic Light & Dark Adaptation (No Theme Selector)**: Live OSC 11 terminal background detection (`\033]11;?\007`, `tmux`/`screen`-aware with `NCRUSH_THEME` override + `COLORFGBG` fallback) + native default foreground (`\033[39m`), readable out-of-the-box on both white and dark terminals.
-- **Progressive Drill-Down (`L0 → L1 → L2`)**: Self-contained `compute_layout()` + rounded box-drawing overview grids (`╭ ╮ ╰ ╯ ├ ┤ ┬ ┴ ┼`), `row_prefix()` 2-cell selection gutter, `..` parent navigation at the top of L1 folder views, `b`/`Esc`/`←` back stepping, safe L2 confirmation checkpoints, and `NCRUSH_WIDE_AMBIGUOUS=1` ASCII chrome fallback for CJK ambiguous-wide terminals.
+- **Progressive Drill-Down (`L0 → L1 → L2`) & Unix Navigation**: Self-contained `compute_layout()` + rounded box-drawing overview grids (`╭ ╮ ╰ ╯ ├ ┤ ┬ ┴ ┼`), `row_prefix()` 2-cell selection gutter, `..` parent navigation at the top of L1 folder views, `b`/`Esc`/`←` back stepping, viewport-aware Unix paging (`v`/`Ctrl+V`/`Ctrl+F`/`PgDn`, `V`/`Alt+V`/`Ctrl+B`/`PgUp`, `Ctrl+D`/`Ctrl+U`, `g`/`G`/`Home`/`End`, `Ctrl+N`/`Ctrl+P`, `Ctrl+L` Emacs recenter + redraw, `?` keymap overlay), safe L2 confirmation checkpoints, and `NCRUSH_WIDE_AMBIGUOUS=1` ASCII chrome fallback.
 - **Live Braille Progress Spinners**: Built-in `run_with_spinner(..., progress=True)` using 10-frame Braille animation (`⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏`) + compact 10-cell percentage bar (`██████░░░░  62%`) + live active phase/target (`· apt, docker` / `· OSV.dev 2/4`) so long scans and audits clearly show progress and never look stalled (zero ANSI noise when piped).
 - **Dual TTY / Static Output**: Full interactive TUI in a TTY; crisp static rounded-box output with `-s` / `--static` or when piped.
 - **Subtle Border-Toned Breathing `⬡`/`⬢` Signature**: Embedded in the bottom-right box border (`╰───────⬡─╯`), pulsing smoothly at border-line brightness via surgical 1-cell ANSI updates (~16 fps, zero full redraws, zero threads) with automatic 256-color grayscale fallback for macOS `Terminal.app`.
@@ -76,3 +76,4 @@ Runnable single-file zero-dependency apps generated directly from [`SKILL.md`](.
 | [`mdamn`](https://github.com/hu5h55/mdamn) | Linux `mdadm` RAID & SMART progressive drill-down TUI/CLI |
 | [`dockver`](https://github.com/hu5h55/dockver) | Docker Compose local vs. upstream image checker & storage hygiene TUI/CLI |
 | [`nbom`](https://github.com/hu5h55/nbom) | Host Software Bill of Materials explorer, live OSV.dev security auditor & RFC 4180 `.sbom` CSV exporter |
+| [`nnuva`](https://github.com/hu5h55/nnuva) | Multithreaded video media analyzer, NQI 0–6 quality scorer, inline `ffprobe` stream inspector & cache hygiene TUI/CLI |
