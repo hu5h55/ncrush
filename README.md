@@ -1,6 +1,6 @@
 # `ncrush` ⬡
 
-![Version](https://img.shields.io/badge/version-1.4.0-blue.svg)
+![Version](https://img.shields.io/badge/version-1.5.0-blue.svg)
 ![Format](https://img.shields.io/badge/format-Agent%20Skill%20(SKILL.md)-informational.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
@@ -17,7 +17,7 @@ Drop [`SKILL.md`](./SKILL.md) into any AI assistant (Antigravity, Claude Code, C
 - **Progressive Drill-Down (`L0 → L1 → L2`) & Unix Navigation**: Self-contained `compute_layout()` + rounded box-drawing overview grids (`╭ ╮ ╰ ╯ ├ ┤ ┬ ┴ ┼`), `row_prefix()` 2-cell selection gutter, `..` parent navigation at the top of L1 folder views, `b`/`Esc`/`←` back stepping, viewport-aware Unix paging (`v`/`Ctrl+V`/`Ctrl+F`/`PgDn`, `V`/`Alt+V`/`Ctrl+B`/`PgUp`, `Ctrl+D`/`Ctrl+U`, `g`/`G`/`Home`/`End`, `Ctrl+N`/`Ctrl+P`, `Ctrl+L` Emacs recenter + redraw, `?` keymap overlay), safe L2 confirmation checkpoints, and `NCRUSH_WIDE_AMBIGUOUS=1` ASCII chrome fallback.
 - **Live Braille Progress Spinners**: Built-in `run_with_spinner(..., progress=True)` using 10-frame Braille animation (`⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏`) + compact 10-cell percentage bar (`██████░░░░  62%`) + live active phase/target (`· apt, docker` / `· OSV.dev 2/4`) so long scans and audits clearly show progress and never look stalled (zero ANSI noise when piped).
 - **Dual TTY / Static Output**: Full interactive TUI in a TTY; crisp static rounded-box output with `-s` / `--static` or when piped.
-- **Subtle Border-Toned Breathing `⬡`/`⬢` Signature**: Embedded in the bottom-right box border (`╰───────⬡─╯`), pulsing smoothly at border-line brightness via surgical 1-cell ANSI updates (~16 fps, zero full redraws, zero threads) with automatic 256-color grayscale fallback for macOS `Terminal.app`.
+- **Root Symmetric Bottom Border (`╰─⠋─────⬡─╯`)**: Combines a persistent border-toned Braille heartbeat on the bottom-left (`+1` from `╰`) with the breathing `⬡`/`⬢` signature on the bottom-right (`-1` from `╯`), both pulsing smoothly via one atomic surgical CSI flush (~16 fps, zero full redraws, zero threads) with automatic 256-color grayscale fallback for macOS `Terminal.app`.
 
 ---
 
