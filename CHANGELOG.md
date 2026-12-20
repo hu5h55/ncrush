@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.4.0] - 2026-12-20
+
+### Added & Fixed
+- **Unix / Emacs / `less` / Vim Canonical Navigation & `Ctrl+L` Recenter**:
+  - Upgraded `_parse_key_from_fd()` to decode `HOME`, `END`, `ALT_V` (`\x1bv`), `CTRL_B`, `CTRL_D`, `CTRL_F`, `CTRL_L`, `CTRL_N`, `CTRL_P`, `CTRL_U`, and `CTRL_V`.
+  - Added `recenter_scroll(sel_line, total_lines, avail_h, cycle_step)` implementing Emacs `Ctrl+L` recenter-top-bottom (`center → top → bottom` on repeated taps) paired with full screen redraw (`\033[2J\033[H`).
+  - Standardized viewport-aware full-page (`v`/`Ctrl+V`/`Ctrl+F`/`PgDn` and `V`/`Alt+V`/`Ctrl+B`/`PgUp`), half-page (`Ctrl+D`/`Ctrl+U`), top/bottom (`g`/`Home`/`<`, `G`/`End`/`>`), line movement (`Ctrl+N`/`Ctrl+P`), and `?` boxed keymap help overlay across the `ncrush` fleet.
+- **Border-Suffix Guard in `find_ncrush_marker()`**: Constrained marker detection strictly to trailing box border signatures (`─⬡─╯`, `─⬢─╯`, `-⬡-+`, `-⬢-+`) so `⬡`/`⬢` glyphs inside table rows or footer legends are never accidentally pulsed.
+- **Fleet Showcase**: Added [`nnuva`](https://github.com/hu5h55/nnuva) to `README.md`.
+
+---
+
 ## [1.3.0] - 2026-12-19
 
 ### Added
