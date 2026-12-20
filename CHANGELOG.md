@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.5.0] - 2026-12-20
+
+### Added
+- **Root Symmetric Bottom Border (`╰─⠋───────⬡─╯`)**:
+  - Added `ncrush_braille()` and `find_ncrush_braille()` to permanently anchor a subtle, border-toned Braille heartbeat (`⠋..⠏`, ~8 fps interactive / dim static `⠋` in static mode) at bottom-left `chars[1]` (`+1` from `╰`), symmetrically paired with the bottom-right `⬡`/`⬢` signature at `chars[-2]` (`-1` from `╯`).
+  - Upgraded `render_junction_line(..., sig=True)` and `read_key_pulsed(..., marker_pos=..., braille_pos=...)` to render and pulse both mirrored border signatures atomically with zero flicker, zero threads, 256-color `Terminal.app` fallback, and `+-⠋---⬡-+` ASCII support under `WIDE_AMBIGUOUS`.
+
+---
+
 ## [1.4.0] - 2026-12-20
 
 ### Added & Fixed

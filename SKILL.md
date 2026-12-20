@@ -1,6 +1,6 @@
 ---
 name: ncrush
-version: "1.4.0"
+version: "1.5.0"
 description: >-
   Terminal UI/UX design system and implementation guide for building sleek,
   zero-dependency interactive TUI/CLI applications (styled after dockver,
@@ -13,7 +13,7 @@ description: >-
   ⬡/⬢ marker.
 ---
 
-# ncrush — Portable Terminal UI/UX Skill (`v1.4.0`)
+# ncrush — Portable Terminal UI/UX Skill (`v1.5.0`)
 
 **ncrush** is a transferable, zero-dependency terminal UI/UX standard for purpose-built CLI/TUI utilities (used by [`mdamn`](https://github.com/hu5h55/mdamn), [`dockver`](https://github.com/hu5h55/dockver), [`nbom`](https://github.com/hu5h55/nbom), and [`nnuva`](https://github.com/hu5h55/nnuva)). Drop this single Markdown file into any AI assistant, prompt, or `skills/ncrush/SKILL.md` folder to reproduce the exact look, interaction model, automatic light/dark adaptation, and subtle border-matched breathing `⬡` watermark across new tools.
 
@@ -37,10 +37,10 @@ description: >-
 5. **Pixel-Perfect Box Geometry & East Asian Width Hygiene**:
    - Every horizontal rule, junction (`╭ ╮ ╰ ╯ ├ ┤ ┬ ┴ ┼`), full-span row, and grid row MUST share the exact same outer width on every terminal size. Derive everything from `compute_layout(term_cols)` and East-Asian-aware `vis_len()`.
    - **CJK Ambiguous-Width Note**: `⬡`, `⬢`, `❯`, `▸`, `▾`, `░`, and Braille `⠋..⠏` are Unicode `eaw=N` (strictly 1 cell everywhere). Box borders (`╭─│├┤┬┴┼`), `■`, `●`, `○`, `·`, and `█` are `eaw=A` (Ambiguous). In CJK terminals configured to render ambiguous-width characters as 2 cells (e.g. iTerm2 *"Treat ambiguous-width characters as double width"* or PuTTY CJK), set `NCRUSH_WIDE_AMBIGUOUS=1` (or pass `--wide-ambiguous` calling `set_wide_ambiguous(True)`) — this makes `char_width` count `'A'` as 2 cells in content and auto-switches `'A'`-width box chrome (`╭─│█·`) to strictly 1-cell ASCII (`+-|#.`) while keeping `⬡`/`⬢`, `❯`, and Braille spinners intact.
-6. **The Signature Border-Matched `⬡` Marker (24-bit + 256-Color Safe)**: Every primary/bottom-most box carries a subtle `⬡` embedded in its bottom-right border (`╰─────────⬡─╯`, placed at `chars[-2]`).
-   - **Static mode**: `DARK_GRAY` `⬡` blended stealthily into the border.
-   - **Interactive mode**: breathes subtly **at border-line brightness** (never glaring white!) using the `nhex.c` sigmoid pulse (`⬡` ↔ `⬢`, dark: `rgb 28..78` matching `#444` border; light: `rgb 232..168` matching `#bcbcbc` border) via a surgical 1-cell ANSI jump (`\033[row;colH`) at ~16 fps with zero flicker and zero threads.
-   - **macOS `Terminal.app` & 256-Color Fallback**: Automatically checks `supports_truecolor()` (`False` on `Apple_Terminal` / non-truecolor TTYs) and falls back from `38;2;v;v;v` to the 256-color grayscale cube (`38;5;234..239` dark = exact `rgb 28..78`; `38;5;254..248` light = `rgb 228..168`) so the marker never breaks or turns invisible on 256-color-only terminals.
+6. **The Root Symmetric Bottom Border (`╰─⠋───────⬡─╯`, 24-bit + 256-Color Safe)**: Every primary/bottom-most box carries two mirrored border-matched signatures embedded symmetrically at `+1` from `╰` and `-1` from `╯`:
+   - **Bottom-Left Braille (`chars[1]`, `╰─⠋─...`)**: Always present no matter what — static `DARK_GRAY` `⠋` in static/pipe mode, and a calm, border-toned 10-frame Braille heartbeat (`⠋..⠏`, ~8 fps) in interactive mode.
+   - **Bottom-Right Special Char (`chars[-2]`, `...─⬡─╯`)**: Static `DARK_GRAY` `⬡` in static/pipe mode, and subtle border-line sigmoid breath (`⬡` ↔ `⬢`, dark: `rgb 28..78` matching `#444` border; light: `rgb 232..168` matching `#bcbcbc` border) in interactive mode.
+   - Both cells animate in one atomic surgical ANSI flush (`\033[r;cH`) inside `read_key_pulsed()` (~16 fps, zero flicker, zero threads) with automatic `supports_truecolor()` 256-color grayscale fallback (`38;5;234..239` dark / `38;5;254..248` light) for macOS `Terminal.app` and `+-⠋---⬡-+` ASCII fallback under `WIDE_AMBIGUOUS`.
 7. **Live Braille Progress Spinners (Never Static "Loading...")**: Any blocking scan, network query, audit, refresh, or live execution task MUST animate with the 10-frame Braille spinner (`⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏`, strictly 1 terminal cell wide) paired with a live **percentage bar + active phase/target label** (e.g. `⠋ Scanning host inventory  ██████░░░░  62%  · apt, docker`), never an old-school ASCII rotating bar (`|/-\`), a frozen static banner, or a bare timer without context. Use `run_with_spinner(..., progress=True)` and emit `on_progress(pct=..., done=..., total=..., detail=...)` from collectors so users see both progress % and *what* is currently being scanned (ecosystems, batches, images, drives) on a TTY while staying completely silent when piped or in `--json` mode.
 
 ---
@@ -363,6 +363,21 @@ def pad_cell(s: str, width: int, align: str = 'left', bg: str = '') -> str:
     return f'{bg}{s}{" " * pad}{RESET if bg else ""}'
 
 
+def ncrush_braille(t: float = None, animated: bool = True, truecolor: bool = None) -> str:
+    """Root bottom-left Braille border heartbeat (╰─⠋─...; border-toned 24-bit or 256-color)."""
+    if not animated:
+        return f'{DARK_GRAY}{SPINNER_FRAMES[0]}{RESET}'
+    now = time.monotonic() if t is None else t
+    glyph = SPINNER_FRAMES[int(now * 8.0) % len(SPINNER_FRAMES)]
+    s = math.sin(-now * 3.0)
+    v = max(0, min(255, int(SIG_LO + (SIG_HI - SIG_LO) / (1.0 + math.exp(-5.0 * s)))))
+    use_tc = supports_truecolor() if truecolor is None else truecolor
+    if use_tc:
+        return f'\033[38;2;{v};{v};{v}m{glyph}{RESET}'
+    idx = 232 + max(0, min(23, int(round((v - 8) / 10.0))))
+    return f'\033[38;5;{idx}m{glyph}{RESET}'
+
+
 def ncrush_sig(t: float = None, animated: bool = True, truecolor: bool = None) -> str:
     """Signature ncrush bottom-right ⬡/⬢ marker (border-toned nhex.c sigmoid pulse; 24-bit or 256-color)."""
     if not animated:
@@ -410,7 +425,12 @@ def render_junction_line(
         in_t, in_b = i in top_cuts, i in bot_cuts
         chars.append(ch_cr if (in_t and in_b) else ch_up if in_t else ch_dn if in_b else fill_ch)
 
-    if sig and len(chars) >= 3 and chars[-2] == fill_ch:
+    if sig and len(chars) >= 6 and chars[1] == fill_ch and chars[-2] == fill_ch:
+        body = (
+            f'{chars[0]}{RESET}{ncrush_braille(animated=sig_animated)}{col}'
+            f'{"".join(chars[2:-2])}{RESET}{ncrush_sig(animated=sig_animated)}{col}{chars[-1]}'
+        )
+    elif sig and len(chars) >= 3 and chars[-2] == fill_ch:
         body = f'{"".join(chars[:-2])}{RESET}{ncrush_sig(animated=sig_animated)}{col}{chars[-1]}'
     else:
         body = ''.join(chars)
@@ -443,6 +463,19 @@ def find_ncrush_marker(visible_lines: list):
         for suffix in ('─⬡─╯', '─⬢─╯', '-⬡-+', '-⬢-+'):
             if plain.endswith(suffix):
                 pos = len(plain) - 3
+                return (r_idx + 1, sum(char_width(c) for c in plain[:pos]) + 1)
+    return None
+
+
+def find_ncrush_braille(visible_lines: list):
+    """Return 1-based (row, col) of the bottom-left box border Braille glyph ('╰─⠋─'/'+-⠋-'), or None."""
+    for r_idx in range(len(visible_lines) - 1, -1, -1):
+        plain = ANSI_RE.sub('', visible_lines[r_idx])
+        stripped = plain.lstrip(' ')
+        lead = len(plain) - len(stripped)
+        if len(stripped) >= 4 and stripped[2] in SPINNER_FRAMES:
+            if (stripped.startswith('╰─') and stripped[3] == '─') or (stripped.startswith('+-') and stripped[3] == '-'):
+                pos = lead + 2
                 return (r_idx + 1, sum(char_width(c) for c in plain[:pos]) + 1)
     return None
 
@@ -497,8 +530,8 @@ def _parse_key_from_fd(fd: int):
     return ch
 
 
-def read_key_pulsed(timeout: float = 0.5, marker_pos=None, term_size=None):
-    """Wait for a keystroke while pulsing the single ⬡/⬢ cell at ~16 fps (zero full redraw)."""
+def read_key_pulsed(timeout: float = 0.5, marker_pos=None, term_size=None, braille_pos=None):
+    """Wait for a keystroke while pulsing bottom-left Braille & bottom-right ⬡/⬢ at ~16 fps (zero full redraw)."""
     fd = sys.stdin.fileno()
     deadline = time.monotonic() + timeout
     tick = 0.06
@@ -511,9 +544,15 @@ def read_key_pulsed(timeout: float = 0.5, marker_pos=None, term_size=None):
             return _parse_key_from_fd(fd)
         if term_size is not None and shutil.get_terminal_size(term_size) != term_size:
             return 'RESIZE'
+        pulse_buf = []
+        if braille_pos is not None:
+            br, bc = braille_pos
+            pulse_buf.append(f'\033[{br};{bc}H{ncrush_braille(animated=True)}')
         if marker_pos is not None:
             r, c = marker_pos
-            sys.stdout.write(f'\033[{r};{c}H{ncrush_sig(animated=True)}')
+            pulse_buf.append(f'\033[{r};{c}H{ncrush_sig(animated=True)}')
+        if pulse_buf:
+            sys.stdout.write(''.join(pulse_buf))
             sys.stdout.flush()
 
 
@@ -639,7 +678,7 @@ Before shipping any app built with this skill, verify all 7 items:
 
 1. **Zero Box Misalignment**: Test `compute_layout(cols)` at widths `84`, `108`, `136` — every rendered box line (including the bottom border with `sig=True`) must have identical `vis_len() == inner_w + 2 + len(indent)`.
 2. **Light & Dark Readability (`tmux`/`screen` safe)**: Verify `apply_ncrush_theme('light')`, `apply_ncrush_theme('dark')`, and `NCRUSH_THEME=light` switch palettes cleanly, primary text uses `\033[39m`, OSC 11 luminance parsing handles 2-digit and 4-digit RGB channels, and GNU `screen` skips OSC 11 without stalling.
-3. **Border-Toned Signature Present (24-bit + 256-Color Safe)**: Bottom-right border ends with `⬡─╯` / `⬡-+` (static) or `⬡`/`⬢` (interactive) pulsing within `SIG_LO..SIG_HI` (24-bit) and `234..239` / `248..254` (256-color fallback for macOS `Terminal.app`), and `find_ncrush_marker()` resolves exact 1-based `(row, col)`.
+3. **Root Symmetric Bottom Border Present (24-bit + 256-Color Safe)**: Bottom border starts with `╰─⠋─` / `+-⠋-` (bottom-left Braille at `chars[1]`) and ends with `─⬡─╯` / `-⬡-+` (bottom-right `⬡`/`⬢` at `chars[-2]`), pulsing within `SIG_LO..SIG_HI` (24-bit) and `234..239` / `248..254` (256-color fallback), with `find_ncrush_braille()` and `find_ncrush_marker()` resolving exact 1-based `(row, col)`.
 4. **Live Braille Progress Spinners**: All blocking startup scans, refreshes, audits, and live task steps animate with `SPINNER_FRAMES` (`⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏`) + percentage bar and live phase/target label via `run_with_spinner(..., progress=True)`, never static banners or legacy `|/-\` ASCII bars, and emit zero spinner ANSI escapes when piped.
 5. **Navigation Ergonomics (Unix / Emacs / `less` / Vim)**: Every L1 folder view places `..` at row 0, `b` / `Esc` / `Backspace` / `←` steps up cleanly, viewport-aware paging (`v`/`Ctrl+V`/`Ctrl+F`/`PgDn`, `V`/`Alt+V`/`Ctrl+B`/`PgUp`, `Ctrl+D`/`Ctrl+U`), top/bottom (`g`/`Home`, `G`/`End`), `Ctrl+N`/`Ctrl+P`, and `Ctrl+L` recenter-top-bottom + full redraw work consistently without colliding with `find_ncrush_marker()`.
 6. **Static / Pipe Cleanliness**: Running with `-s` or piped produces a complete report with no alternate-screen codes (`\033[?1049h`) and exits `0`.
