@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.5.1] - 2026-12-25
+
+### Changed
+- **Fully Dynamic Full-Width Layout (Zero Pre-Config Caps)**: Removed the hardcoded upper width cap from `compute_layout()` (`max_outer=None` by default) and `examples/nls.py` (`v1.2.0`, removed `130`-column ceiling) so every `ncrush` box scales smoothly across the full terminal width with symmetric 2-space margins on any viewport size.
+
+---
+
 ## [1.5.0] - 2026-12-20
 
 ### Added

@@ -46,7 +46,7 @@ Exit Codes:
 import math, os, re, select, shutil, signal, socket, stat, sys, termios, time, tty, unicodedata
 from datetime import datetime
 
-VERSION = '1.1.0'
+VERSION = '1.2.0'
 
 # ── ncrush v1.2.0 core (theme, geometry, signature) ─────────────────────────
 THEME_DARK = {'RED': '\033[38;5;203m', 'GREEN': '\033[38;5;150m', 'YELLOW': '\033[38;5;221m',
@@ -927,8 +927,9 @@ def compute_layout(cols):
       - External Sources: None.
 
     Objective:
-      Compute the outer box interior width (clamped to [60, 130]) and exact
-      4-column width vector [Name, Size(8), Modified(16), Mode(10)] such that
+      Compute the outer box interior width dynamically across the full terminal
+      width (floor 60 cols, zero hardcoded upper cap) and exact 4-column width
+      vector [Name, Size(8), Modified(16), Mode(10)] such that
       sum(widths) + 2*4 + 3 == inner_w for pixel-exact box alignment.
 
     Output:
@@ -936,9 +937,9 @@ def compute_layout(cols):
       - Side Effects: None (pure function).
 
     Example Output:
-      (95, [50, 8, 16, 10])
+      (94, [49, 8, 16, 10])
     """
-    inner_w = max(60, min(cols - 5, 130))
+    inner_w = max(60, cols - 6)
     fixed = [8, 16, 10]
     n = len(fixed) + 1
     name_w = inner_w - sum(fixed) - (2 * n + (n - 1))

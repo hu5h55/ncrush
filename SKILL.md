@@ -1,6 +1,6 @@
 ---
 name: ncrush
-version: "1.5.0"
+version: "1.5.1"
 description: >-
   Terminal UI/UX design system and implementation guide for building sleek,
   zero-dependency interactive TUI/CLI applications (styled after dockver,
@@ -13,7 +13,7 @@ description: >-
   ⬡/⬢ marker.
 ---
 
-# ncrush — Portable Terminal UI/UX Skill (`v1.5.0`)
+# ncrush — Portable Terminal UI/UX Skill (`v1.5.1`)
 
 **ncrush** is a transferable, zero-dependency terminal UI/UX standard for purpose-built CLI/TUI utilities (used by [`mdamn`](https://github.com/hu5h55/mdamn), [`dockver`](https://github.com/hu5h55/dockver), [`nbom`](https://github.com/hu5h55/nbom), and [`nnuva`](https://github.com/hu5h55/nnuva)). Drop this single Markdown file into any AI assistant, prompt, or `skills/ncrush/SKILL.md` folder to reproduce the exact look, interaction model, automatic light/dark adaptation, and subtle border-matched breathing `⬡` watermark across new tools.
 
@@ -278,8 +278,8 @@ def row_prefix(selected: bool) -> str:
     return f'{CYAN}{BOLD}❯{RESET} ' if selected else '  '
 
 
-def compute_layout(term_cols: int, col_specs=None, max_outer: int = 108, min_outer: int = 84, indent_w: int = 2) -> dict:
-    """Derive exact column widths and interior width from terminal width.
+def compute_layout(term_cols: int, col_specs=None, max_outer: int = None, min_outer: int = 84, indent_w: int = 2) -> dict:
+    """Derive exact column widths and interior width dynamically from full terminal width (no hardcoded upper cap).
     col_specs: list of (header, align, fixed_w_or_None, min_w, flex_weight)
     """
     if col_specs is None:
@@ -290,7 +290,8 @@ def compute_layout(term_cols: int, col_specs=None, max_outer: int = 108, min_out
             ('STATUS', 'left',  10,   10, 0.0),
         ]
     n = len(col_specs)
-    target_outer = max(min_outer, min(max_outer, term_cols - indent_w * 2))
+    dyn_outer = term_cols - indent_w * 2
+    target_outer = max(min_outer, min(max_outer, dyn_outer) if max_outer is not None else dyn_outer)
     chrome = 2 + 2 * n + max(0, n - 1)
     avail = max(sum(s[3] for s in col_specs), target_outer - chrome)
     fixed_total = sum(s[2] for s in col_specs if s[2] is not None)
