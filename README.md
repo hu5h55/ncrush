@@ -1,6 +1,6 @@
 # `ncrush` ⬡
 
-![Version](https://img.shields.io/badge/version-1.5.0-blue.svg)
+![Version](https://img.shields.io/badge/version-1.5.1-blue.svg)
 ![Format](https://img.shields.io/badge/format-Agent%20Skill%20(SKILL.md)-informational.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
