@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.5.2] - 2026-12-28
+
+### Changed
+- **Clean Bottom Border (`╰─────────⬡─╯`)**: Removed the bottom-left border Braille heartbeat (`ncrush_braille()`, `find_ncrush_braille()`, `braille_pos` in `read_key_pulsed()`, and the bottom-left splice in `render_junction_line()`), restoring the single bottom-right border-toned breathing `⬡`/`⬢` signature. Live blocking Braille progress spinners (`run_with_spinner`) remain unchanged.
+
+---
+
 ## [1.5.1] - 2026-12-25
 
 ### Changed
